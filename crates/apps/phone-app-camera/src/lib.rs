@@ -21,6 +21,9 @@ pub fn view(vm: Rc<PhoneViewModel>, ui: Rc<Session>) -> Element {
     let photos_ui = ui.clone();
     let epoch = vm.document_epoch();
     let restricted = ui.restricted_camera.get();
+    let auto_vm = vm.clone();
+    let auto_ui = ui.clone();
+    let preview = vm.is_preview_snapshot();
     let status = vm.status();
     let body = rsx! {Grid{background:"#090909",row_definitions:"*,Auto",
         Border{name:"CameraViewport",background:"#090909",margin:(0.0,0.0,0.0,0.0),
@@ -56,7 +59,7 @@ pub fn view(vm: Rc<PhoneViewModel>, ui: Rc<Session>) -> Element {
             vec![],
         ),
     );
-    rsx! {Border{name:"CameraPage",on_unloaded:move |_|vm.request(HostRequest::StopCamera),{content}}}
+    rsx! {Border{name:"CameraPage",on_loaded:move |_|if cfg!(target_os="android") && !preview {dispatch(&auto_vm,&auto_ui,epoch,CameraCommand::Start)},on_unloaded:move |_|vm.request(HostRequest::StopCamera),{content}}}
 }
 
 fn dispatch(vm: &Rc<PhoneViewModel>, ui: &Rc<Session>, epoch: u64, command: CameraCommand) {

@@ -20,7 +20,7 @@ public final class PhoneLauncherPreferences extends Activity {
         TextView title = new TextView(this); title.setText("launcher appearance"); title.setTextSize(30); title.setTextColor(Color.WHITE); content.addView(title);
         boolean held = PhoneLauncher.held(this);
         CheckBox immersive = new CheckBox(this); immersive.setText("Hide Android bars while Windows Phone is Home"); immersive.setTextColor(Color.WHITE);
-        immersive.setChecked(getSharedPreferences("phone-launcher", MODE_PRIVATE).getBoolean("immersive", false)); immersive.setEnabled(held);
+        immersive.setChecked(getSharedPreferences("phone-launcher", MODE_PRIVATE).getBoolean("immersive", true)); immersive.setEnabled(held);
         immersive.setOnCheckedChangeListener((view, checked) -> {
             if (PhoneLauncher.held(this)) getSharedPreferences("phone-launcher", MODE_PRIVATE).edit().putBoolean("immersive", checked).apply();
         }); content.addView(immersive);

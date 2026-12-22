@@ -1,6 +1,6 @@
 mod device;
 mod state;
-use ferroui_base::layout::{HorizontalAlignment as H, Orientation};
+use ferroui_base::layout::{HorizontalAlignment as H, Orientation, VerticalAlignment as V};
 use ferroui_view::prelude::*;
 use phone_controls::{action, app_bar, flat, pivot, Icon};
 use phone_domain::{AppId, Route};
@@ -169,19 +169,33 @@ fn dialpad(vm: Rc<PhoneViewModel>, ui: Rc<Session>) -> Element {
         ("0", "+"),
         ("#", ""),
     ];
+    // Fill the space left by the number, commands and bars on any screen.
+    let (_, height, _) = phone_sdk::common::phone_size(&vm);
+    let key_height = ((height - 440.0) / 4.0).clamp(64.0, 96.0);
+    let rows = vec![key_height.to_string(); 4].join(",");
+    let settings = vm.data().settings.clone();
+    let fill = if settings.high_contrast {
+        "#000000"
+    } else if settings.dark {
+        "#1F1F1F"
+    } else {
+        "#E6E6E6"
+    };
+    let ink = settings.foreground();
     let mut pad = grid()
         .column_definitions("*,*,*")
-        .row_definitions("72,72,72,72")
-        .row_spacing(4.0)
-        .column_spacing(5.0);
+        .row_definitions(rows.as_str())
+        .row_spacing(6.0)
+        .column_spacing(6.0);
     for (index, (key, letters)) in keys.into_iter().enumerate() {
         let dial = ui.state::<crate::PhoneSession>().dial;
-        pad=pad.child(rsx!{Button{Grid.row:(index/3)as i32,Grid.column:(index%3)as i32,class:"phone-flat",
-            padding:0.0,horizontal_alignment:H::Stretch,horizontal_content_alignment:H::Center,
+        pad = pad.child(rsx! {Button{Grid.row:(index/3)as i32,Grid.column:(index%3)as i32,class:"phone-flat",
+            background:fill,padding:0.0,min_height:0.0,horizontal_alignment:H::Stretch,vertical_alignment:V::Stretch,
+            horizontal_content_alignment:H::Stretch,vertical_content_alignment:V::Center,
             automation_properties_name:format!("{key} {letters}"),on_click:move |_|dial.update(|number|number.push_str(key)),
-            StackPanel{horizontal_alignment:H::Center,spacing:0.0,
-                TextBlock{text:key,font_size:38.0,horizontal_alignment:H::Center}
-                TextBlock{text:letters,font_size:13.0,foreground:"#929292",horizontal_alignment:H::Center}
+            Grid{column_definitions:"*,*",column_spacing:8.0,
+                TextBlock{text:key,font_size:36.0,foreground:ink,horizontal_alignment:H::Right,vertical_alignment:V::Center}
+                TextBlock{Grid.column:1,text:letters,font_size:16.0,foreground:"#8C8C8C",horizontal_alignment:H::Left,vertical_alignment:V::Center}
             }
         }});
     }

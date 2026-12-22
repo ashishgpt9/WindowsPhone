@@ -149,8 +149,11 @@ final class PhoneHardware {
     static JSONObject open(Activity activity, String name) {
         switch (name) {
             case "flashlight": return PhonePermissions.request(activity, "camera");
-            case "autoBrightness": return PhoneSettings.open(activity, "brightness");
-            case "ringerVolume": case "mediaVolume": case "alarmVolume": case "ringerMode": return PhoneSettings.open(activity, "volume");
+            // Without this grant the display page cannot help: open the grant itself.
+            case "brightness": case "autoBrightness": case "rotation": case "screenTimeout":
+                return PhoneSettings.open(activity, Settings.System.canWrite(activity) ? "brightness" : "writeSettings");
+            case "ringerMode": return PhoneSettings.open(activity, policyAccess(activity) ? "volume" : "notificationPolicy");
+            case "ringerVolume": case "mediaVolume": case "alarmVolume": return PhoneSettings.open(activity, "volume");
             default: return PhoneSettings.open(activity, name);
         }
     }

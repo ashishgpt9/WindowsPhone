@@ -14,7 +14,7 @@ final class PhoneLauncherAppearance {
     private PhoneLauncherAppearance() {}
     static void apply(PhoneActivity activity) {
         if (activity == null) return;
-        boolean enabled = PhoneLauncher.held(activity) && activity.getSharedPreferences("phone-launcher", 0).getBoolean("immersive", false);
+        boolean enabled = PhoneLauncher.held(activity) && activity.getSharedPreferences("phone-launcher", 0).getBoolean("immersive", true);
         if (owner.get() == activity && previous != null && previous == enabled) return;
         owner = new WeakReference<>(activity); previous = enabled;
         if (Build.VERSION.SDK_INT >= 30) {

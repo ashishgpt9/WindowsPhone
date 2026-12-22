@@ -4,6 +4,7 @@ mod cadence;
 mod cards;
 mod clock;
 mod content;
+pub(crate) mod depth;
 mod folders;
 mod layout;
 mod live;
@@ -69,6 +70,8 @@ fn content_view(vm: Rc<PhoneViewModel>, ui: Rc<Session>, mounted: Rc<Cell<bool>>
         .map(|tile| folders::height(tile, cell, columns))
         .unwrap_or(0.0);
     let rows = layout::rows(&placements);
+    let depth = ui.state::<depth::Depth>();
+    depth.retain(|id| placements.iter().any(|placement| placement.id == id));
     let mut slots = Vec::<Element>::new();
     for placement in &placements {
         let item = tiles
@@ -85,7 +88,9 @@ fn content_view(vm: Rc<PhoneViewModel>, ui: Rc<Session>, mounted: Rc<Cell<bool>>
             };
         let w = placement.width as f64 * (cell + GAP) - GAP;
         let h = placement.height as f64 * (cell + GAP) - GAP;
+        let (lean, _) = depth.attach(placement.id, wallpaper::TOP_INSET + y + h / 2.0);
         slots.push(rsx!{Border{key:format!("tile-slot-{}",placement.id),Canvas.left:x,Canvas.top:y,width:w,height:h,
+            render_transform:Some(lean.into()),
             {tile::view(vm.clone(),ui.clone(),item,w,h,x,y)}
         }});
     }
@@ -111,16 +116,21 @@ fn content_view(vm: Rc<PhoneViewModel>, ui: Rc<Session>, mounted: Rc<Cell<bool>>
     let all = vm.clone();
     let finish = ui.clone();
     let editing = ui.edit_tile.get().is_some();
+    depth.set_enabled(wallpaper_motion && !editing);
+    let scrolled_depth = depth.clone();
+    let loaded_depth = depth.clone();
     let remember = ui.clone();
     let restore = ui.clone();
     let scroll = rsx! {ScrollViewer{name:"StartScroll",key:"start-scroll",horizontal_scroll_bar_visibility:ScrollBarVisibility::Disabled,vertical_scroll_bar_visibility:ScrollBarVisibility::Hidden,
         on_scroll_changed:move|event|if let Some(scroll)=event.source().and_then(|source|source.cast::<ScrollViewer>()){
             remember.scrolls.borrow_mut().insert("start".into(),scroll.offset().y);
             wallpaper::update(&remember,&scroll,wallpaper_motion);
+            scrolled_depth.observe(&scroll);
         },
         on_loaded:move|event|if let Some(scroll)=event.source().and_then(|source|source.cast::<ScrollViewer>()){
             let offset=restore.scrolls.borrow().get("start").copied().unwrap_or(0.0);scroll.set_offset(ferroui_base::Vector::new(0.0,offset));
             wallpaper::update(&restore,&scroll,wallpaper_motion);
+            loaded_depth.observe(&scroll);
         },
         StackPanel{margin:(PADDING,wallpaper::TOP_INSET,PADDING,24.0),spacing:18.0,
             {surface}

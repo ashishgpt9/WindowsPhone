@@ -193,6 +193,9 @@ pub fn home(vm: &Rc<PhoneViewModel>) {
             }
             ui.clear_overlays();
             if hardware_input::can_navigate(vm, &ui) {
+                if vm.route() == phone_domain::Route::Start {
+                    start::depth::scroll_to_top(&ui);
+                }
                 vm.home();
             }
         }

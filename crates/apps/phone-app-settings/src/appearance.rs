@@ -1,6 +1,6 @@
 //! Theme, sounds and readable display settings.
 use super::update;
-use ferroui_base::layout::{HorizontalAlignment as H, Orientation};
+use ferroui_base::layout::{HorizontalAlignment as H, Orientation, VerticalAlignment as V};
 use ferroui_view::prelude::*;
 use phone_controls::{flat, toggle};
 use phone_domain::ACCENTS;
@@ -33,12 +33,7 @@ pub(super) fn theme(vm: Rc<PhoneViewModel>) -> Element {
         }});
     }
     let photos = vm.data().photos.clone();
-    let background = vm.clone();
-    let wallpaper_picker = super::photo_picker::view(
-        photos,
-        280.0,
-        Rc::new(move |source| update(&background, |settings| settings.wallpaper = source)),
-    );
+    let wallpaper_picker = wallpapers(&vm, &photos, &settings.wallpaper);
     rsx! {StackPanel{spacing:16.0,
         {muted("Background",18.0)}
         StackPanel{orientation:Orientation::Horizontal,spacing:18.0,
@@ -53,6 +48,35 @@ pub(super) fn theme(vm: Rc<PhoneViewModel>) -> Element {
         {flat("none",move ||update(&none,|value|value.wallpaper.clear()))}
         {wallpaper_picker}
     }}
+}
+
+/// Direct picture buttons with a visible selection. A list nested in this
+/// scrolling page competed with it for the same touch.
+fn wallpapers(vm: &Rc<PhoneViewModel>, photos: &[phone_domain::Photo], selected: &str) -> Element {
+    const LIMIT: usize = 24;
+    let shown = photos.iter().rev().take(LIMIT).cloned().collect::<Vec<_>>();
+    let rows = vec!["104"; shown.len().div_ceil(3).max(1)].join(",");
+    let mut pictures = grid()
+        .column_definitions("*,*,*")
+        .row_definitions(rows.as_str())
+        .row_spacing(8.0)
+        .column_spacing(8.0);
+    for (index, photo) in shown.into_iter().enumerate() {
+        let model = vm.clone();
+        let chosen = photo.source == selected;
+        let source = photo.source.clone();
+        pictures = pictures.child(rsx! {Button{Grid.row:(index/3) as i32,Grid.column:(index%3) as i32,class:"phone-flat",padding:0.0,
+            horizontal_alignment:H::Stretch,vertical_alignment:V::Stretch,horizontal_content_alignment:H::Stretch,vertical_content_alignment:V::Stretch,
+            automation_properties_name:format!("Start background {}{}",photo.name,if chosen{", selected"}else{""}),
+            on_click:move |_|update(&model,|value|value.wallpaper=source.clone()),
+            Grid{clip_to_bounds:true,
+                {phone_sdk::images::thumbnail(&photo.source)}
+                if chosen {Border{border_brush:"White",border_thickness:4.0,is_hit_test_visible:false,
+                    TextBlock{text:"✓",font_size:34.0,foreground:"White",horizontal_alignment:H::Center,vertical_alignment:V::Center}}}
+            }
+        }});
+    }
+    pictures.into()
 }
 
 pub(super) fn sounds(vm: Rc<PhoneViewModel>, _ui: Rc<Session>) -> Element {

@@ -45,7 +45,7 @@ pub(crate) fn view(vm: Rc<PhoneViewModel>, ui: Rc<Session>, app: AppManifest) ->
         }})
         .child(primary).child(text("overview",38.0)).child(phone_controls::paragraph(description))
         .child(muted(&format!("version {}",app.version),16.0))
-        .child(muted("Manage the apps on this phone. The original Windows Phone Store is not connected.",16.0));
+        .child(muted("These apps come with this phone. Android apps come from Google Play.",16.0));
     if app.builtin.is_none() {
         body = body.child(text("app information", 28.0));
         let services = if app.capabilities.is_empty() {

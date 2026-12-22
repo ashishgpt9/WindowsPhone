@@ -1,0 +1,83 @@
+name: Build launcher
+# A fast (optimised) launcher APK for installing on a phone or emulator.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'LICENSE', 'NOTICE.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-launcher
+  cancel-in-progress: true
+jobs:
+  launcher:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: git -C FerroUI submodule update --init third_party/ProGPU
+      - name: Read framework tool pins
+        id: pins
+        run: |
+          echo "rust=$(sed -n 's/^RUST_VERSION="\(.*\)"$/\1/p' FerroUI/scripts/browser/setup.sh)" >> "$GITHUB_OUTPUT"
+          echo "ndk=$(sed -n 's/^FERROUI_ANDROID_NDK_VERSION="\(.*\)"$/\1/p' FerroUI/scripts/android/env.sh)" >> "$GITHUB_OUTPUT"
+          echo "platform=$(sed -n 's/^FERROUI_ANDROID_PLATFORM="\(.*\)"$/\1/p' FerroUI/scripts/android/env.sh)" >> "$GITHUB_OUTPUT"
+          echo "build_tools=$(sed -n 's/^FERROUI_ANDROID_BUILD_TOOLS_VERSION="\(.*\)"$/\1/p' FerroUI/scripts/android/env.sh)" >> "$GITHUB_OUTPUT"
+          echo "framework=$(git -C FerroUI rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git rev-parse HEAD
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - uses: android-actions/setup-android@v3
+        with:
+          # The action's default also requests the retired SDK `tools` package.
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install the pinned Android SDK and NDK
+        run: |
+          sdkmanager "platforms;${{ steps.pins.outputs.platform }}" "build-tools;${{ steps.pins.outputs.build_tools }}" "ndk;${{ steps.pins.outputs.ndk }}"
+          java -version
+          gradle --version
+      - name: Install pinned Rust and Android standard library
+        run: |
+          rustup toolchain install '${{ steps.pins.outputs.rust }}' --profile minimal --target aarch64-linux-android
+          echo 'RUSTUP_TOOLCHAIN=${{ steps.pins.outputs.rust }}' >> "$GITHUB_ENV"
+      - name: Normalize framework source timestamps
+        run: python3 scripts/ci-framework-mtimes.py
+      - uses: actions/cache@v4
+        with:
+          path: |
+            target
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: launcher-release-v1-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.framework }}-${{ github.sha }}
+          restore-keys: launcher-release-v1-${{ steps.pins.outputs.rust }}-${{ steps.pins.outputs.framework }}-
+      # Android only updates an app in place when both builds carry the same key.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: launcher-signing-v1
+      - name: Build the launcher
+        run: bash scripts/build-android.sh --launcher --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-phone-launcher
+          path: |
+            target/android/phone-arm64-v8a-release/outputs/apk/launcher/release/*.apk
+            LICENSE
+            NOTICE.md
+          if-no-files-found: error
+          retention-days: 30

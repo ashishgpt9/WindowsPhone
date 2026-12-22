@@ -1,5 +1,11 @@
 # Windows Phone
 
+> **Modified copy.** This is a personal launcher based on
+> [FerroUI/WindowsPhone](https://github.com/FerroUI/WindowsPhone) by Wiesław Šoltés, used under
+> the MIT License (see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md)). Changes in this copy: denser
+> phone layout, leaning 3D Start tiles, new navigation keys, Store, dial pad and background picker.
+> It is not affiliated with FerroUI, Microsoft or Nokia.
+
 A Windows Phone 8.1 Update experience built with **FerroUI, Rust and declarative `rsx!` views**. The Start screen, apps, controls, navigation and data model run in FerroUI; portable host adapters supply storage, files, power observations and platform integrations.
 
 [Open the app](https://ferroui.com/WindowsPhone/) · [App SDK](docs/sdk.md) · [Original references](docs/reference.md) · [Metro design evidence](docs/metro-design.md) · [Original emulator setup](docs/original-emulator.md) · [Architecture](docs/architecture.md) · [Host integration](docs/host-integration.md) · [Platform and shell architecture](docs/platform-architecture.md) · [Device integrations](docs/device-integration.md) · [Feature and fidelity status](docs/parity.md)

@@ -179,7 +179,14 @@ pub(super) fn visual(
     } else {
         content::view(vm.clone(), ui.clone(), tile, w, h, 0)
     };
-    layers.push(content);
+    let glyph = (plane.is_some() && card.is_none() && !tile.is_folder())
+        .then(|| ui.state::<super::depth::Depth>().glyph(id))
+        .flatten()
+        .filter(|_| !matches!(tile.app, AppId::Photos | AppId::People));
+    layers.push(match glyph {
+        Some(glyph) => rsx! {Border{render_transform:Some(glyph.into()),{content}}},
+        None => content,
+    });
     if let Some(badge) = badge(&vm, tile, card) {
         layers.push(cards::badge(id, badge, small));
     }
@@ -190,6 +197,11 @@ pub(super) fn visual(
             layers.push(rsx! {Border{height:34.0,background:"#66000000",vertical_alignment:V::Bottom,is_hit_test_visible:false}});
         }
         layers.push(rsx! {TextBlock{name:format!("TileLabel-{id}"),text:tile.display_label().to_owned(),foreground:"White",font_size:14.0,margin:(10.0,0.0,8.0,8.0),vertical_alignment:V::Bottom,is_hit_test_visible:false}});
+    }
+    if plane.is_some() {
+        // A lit top edge and a shaded lower edge give the flat face thickness.
+        layers.push(rsx! {Border{height:1.0,background:"#38FFFFFF",vertical_alignment:V::Top,is_hit_test_visible:false}});
+        layers.push(rsx! {Border{height:3.0,background:"#38000000",vertical_alignment:V::Bottom,is_hit_test_visible:false}});
     }
     rsx! {Grid{name:format!("TileVisual-{id}"),width:w,height:h,clip_to_bounds:true,background:color.as_str(),for layer in layers{{layer}}}}
 }

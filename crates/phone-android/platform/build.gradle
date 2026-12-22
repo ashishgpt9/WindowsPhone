@@ -38,6 +38,8 @@ android {
             resValue 'string', 'app_name', 'Windows Phone Home'
         }
     }
+    // Personal sideloading builds. Store distribution needs its own private key.
+    buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false } }
     buildFeatures { buildConfig = true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
     sourceSets {
